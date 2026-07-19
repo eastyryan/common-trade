@@ -1,0 +1,335 @@
+{
+  "version": "1.0.0",
+  "system_name": "CommonTrade Agent",
+  "mode": {
+    "trading_mode": "paper",
+    "_trading_mode_options": [
+      "dry_run",
+      "paper",
+      "live"
+    ],
+    "broker": "alpaca_paper",
+    "_broker_options": [
+      "simulation",
+      "alpaca_paper",
+      "moomoo",
+      "ibkr_paper"
+    ]
+  },
+  "hard_rules": {
+    "long_only": true,
+    "allowed_actions": [
+      "BUY",
+      "SELL_TO_CLOSE",
+      "HOLD"
+    ],
+    "allowed_instruments": [
+      "EQUITY"
+    ],
+    "forbidden_instruments": [
+      "OPTION",
+      "FUTURE",
+      "CRYPTO",
+      "FOREX",
+      "WARRANT",
+      "BOND"
+    ],
+    "forbidden_strategies": [
+      "short_selling",
+      "margin",
+      "leverage",
+      "options",
+      "inverse_etf",
+      "leveraged_etf"
+    ],
+    "forbidden_ticker_patterns": [
+      "SQQQ",
+      "SPXU",
+      "SDOW",
+      "TQQQ",
+      "UPRO",
+      "SOXL",
+      "SOXS",
+      "UVXY",
+      "VIXY",
+      "SVXY",
+      "TZA",
+      "TNA",
+      "LABU",
+      "LABD",
+      "NVDL",
+      "NVDD",
+      "CONL"
+    ],
+    "us_exchanges_only": true,
+    "min_market_cap_usd": 1000000000,
+    "_min_market_cap_note": "Hard floor: never BUY a company under $1B market cap. Enforced at proposal validation (when a cap is known), at scanner surfacing, and at weekly universe review (sub-$1B adds are dropped like unpriceable names)."
+  },
+  "swing_rules": {
+    "min_holding_horizon_days": 3,
+    "max_holding_horizon_days": 90,
+    "min_days_between_entries_same_ticker": 5,
+    "max_new_positions_per_day": 2,
+    "reject_intraday_language": true
+  },
+  "position_sizing": {
+    "starting_capital_usd": 10000,
+    "max_position_pct_of_portfolio": 0.2,
+    "max_position_usd": 2000,
+    "_notional_cap_note": "Notional ceilings only. Risk-based sizing below is the binding constraint: a tight-stop setup may size up to these ceilings for the same 1% risk; a wide-stop setup sizes well under them. Raised from 10%/$1000 when risk-based sizing landed (2026-07-16).",
+    "risk_based_sizing": {
+      "enabled": true,
+      "risk_per_trade_pct": 0.01,
+      "portfolio_heat_cap_pct": 0.08,
+      "theme_initial_risk_cap_pct": 0.02,
+      "min_clamped_position_usd": 200,
+      "momentum_unwind_risk_scale": 0.5,
+      "_note": "Van Tharp / Elder / Turtle framework (research 2026-07-16, user-approved). Every BUY risks at most risk_per_trade_pct of equity measured entry-to-stop; the validator CLAMPS oversized proposals down to the risk budget rather than rejecting. Portfolio heat = sum over open positions of entry-basis committed risk max(0,(avg_cost-stop)*qty)/equity; new BUYs are rejected past portfolio_heat_cap_pct (user chose 8%; literature 6-10%). Theme cap: committed initial risk sharing one demand_driver <= theme_initial_risk_cap_pct. Entry-basis heat means trailed stops above cost free the budget (pyramiding into winners stays possible). momentum_unwind_risk_scale halves the risk budget when momentum_health flags an unwind."
+    },
+    "max_open_positions": 8,
+    "max_total_exposure_pct": 0.8,
+    "min_cash_reserve_pct": 0.2,
+    "max_sector_concentration_pct": 0.4,
+    "scale_in": {
+      "enabled": true,
+      "max_adds_per_position": 2,
+      "add_only_above_cost": true,
+      "_note": "Adds allowed only into winners (price above blended cost, never averaging down), max 2 adds, combined exposure stays inside the per-name cap. Partial exits via sell_fraction in (0,1]."
+    },
+    "conviction_tier": {
+      "unlocked_after_closed_trades": 15,
+      "required_high_conf_bucket_win_rate_pct": 55,
+      "max_position_pct_of_portfolio": 0.3,
+      "max_position_usd": 3000,
+      "risk_per_trade_pct": 0.015,
+      "min_confidence": 0.75,
+      "requires_conviction_case": true,
+      "_note": "When earned, conviction raises the RISK budget to 1.5% (and the notional ceilings accordingly); base tier stays 1%."
+    }
+  },
+  "trade_quality_requirements": {
+    "required_proposal_fields": [
+      "ticker",
+      "action",
+      "thesis",
+      "entry_price_max",
+      "stop_loss",
+      "target_price",
+      "holding_horizon_days",
+      "confidence",
+      "risk_reward_ratio",
+      "macro_context",
+      "catalysts",
+      "position_size_usd",
+      "variant_perception",
+      "risk_map",
+      "scenarios",
+      "thesis_invalidators",
+      "demand_driver"
+    ],
+    "_variant_perception_note": "Every BUY must state the market's misunderstanding explicitly: what consensus believes, what the agent believes differently, the specific mispriced mechanism, and the event/date when the market finds out. Enforced as a required BUY field; format documented in CLAUDE.md.",
+    "_risk_map_scenarios_note": "risk_map and scenarios were always in the CLAUDE.md schema but not validator-enforced, so proposals omitted scenarios and the published scenario_ev stayed empty. Now required on every BUY.",
+    "_thesis_invalidators_note": "Binding falsifiers (not vibes): object with invalidating_print, invalidating_structure, time_box \u2014 each a non-empty string. Enforced on every BUY so re-underwrites have kill criteria.",
+    "_demand_driver_note": "Primary demand-driver theme for theme concentration (e.g. hyperscaler_server_capex, ai_compute_gpu). Distinct from GICS sector. See tools/demand_drivers.py and context bundle demand_driver_map.",
+    "required_sell_fields": [
+      "ticker",
+      "action",
+      "thesis"
+    ],
+    "_required_sell_fields_note": "SELL_TO_CLOSE needs only these; the BUY-oriented required_proposal_fields list used to reject legitimate discretionary exits for missing stop_loss/target_price. Prefer also exit_reason when available (process, not hard-required).",
+    "min_confidence": 0.6,
+    "min_risk_reward_ratio": 2.0,
+    "_min_rr_note": "Raised 1.0 -> 2.0 (2026-07-16, user-approved after expectancy research): breakeven win rate at 2:1 is 33%, keeping the book profitable across the realistic 40-55% band; a 1:1 floor loses money below ~52% wins after costs (Minervini/O'Neil both demand ~2:1 at entry).",
+    "min_target_upside_pct": 0.1,
+    "max_stop_loss_distance_pct": 0.15,
+    "stop_loss_must_be_below_entry": true,
+    "target_must_be_above_entry": true,
+    "volatility_stop_enforced": true,
+    "min_stop_atr_multiple": 1.0,
+    "min_stop_expected_move_fraction": 0.5,
+    "_volatility_stop_note": "A stop tighter than the name's noise is not protection - it exits on ordinary volatility, not on a broken thesis. The stop must sit at least max(min_stop_atr_multiple x 14d-ATR%, min_stop_expected_move_fraction x options expected_move%) below entry. Enforced only when volatility data is present (fail-open). If that floor exceeds max_stop_loss_distance_pct, the name is too volatile for a valid swing stop and is rejected.",
+    "trailing_stop_atr_multiple": 3.0,
+    "_trailing_stop_note": "Chandelier exit (LeBeau/Elder; user-approved 2026-07-16): once a position's high-water mark puts (high_water - 3xATR) ABOVE the plan stop, the effective stop ratchets up with it - never down, never widened, and deliberately NO breakeven jump at +1R (research shows early breakeven moves gut trend expectancy). Forced exits fire on the effective stop; reason trailing_stop_breached when the trail was binding.",
+    "thesis_invalidator_keys": [
+      "invalidating_print",
+      "invalidating_structure",
+      "time_box"
+    ],
+    "min_invalidator_chars": 25,
+    "enforce_invalidator_shape": true,
+    "min_variant_perception_chars": 180,
+    "enforce_variant_perception_structure": true,
+    "enforce_scenario_math": true,
+    "scenario_prob_sum_tolerance": 0.05,
+    "_falsifiability_note": "ADDED 2026-07-19 (audit). variant_perception, scenarios and thesis_invalidators were PRESENCE-checked only, while CLAUDE.md twice called variant_perception 'validator-enforced' - a single non-space character satisfied it. min_invalidator_chars was 12, so 'drops below 50dma' (17) passed as a binding falsifier. scenarios' probabilities need not have summed to 1, and tools/scenario_ev.py computed honest EV whose only callers were two RENDERING paths. Now: invalidating_print needs a numeric threshold, time_box needs a date or day-count, variant_perception needs a figure and a dated resolution, and scenario probabilities must sum to ~1 with a non-negative probability-weighted return. These check SHAPE, not argument quality - no regex grades a thesis, and the risk desk and the reader remain the judges of that."
+  },
+  "theme_risk": {
+    "max_demand_driver_concentration_pct": 0.35,
+    "_note": "Market value of positions sharing the same demand_driver plus proposed size must stay under this fraction of equity. Catches DELL+HPE style single-factor books that sector caps miss when names sit in different GICS sleeves. Fail-open if demand_driver missing (field check already rejects). The notional cap here complements the RISK-based theme cap in position_sizing.risk_based_sizing.theme_initial_risk_cap_pct."
+  },
+  "book_risk": {
+    "enabled": true,
+    "max_factor_stack_pct": 0.5,
+    "max_factor_stack_risk_pct": 0.04,
+    "gap_adjusted_heat": true,
+    "gap_correlation_threshold": 0.7,
+    "max_portfolio_beta": 1.6,
+    "max_stress_loss_pct": 0.12,
+    "stress_scenarios": [
+      {
+        "name": "ai_stack_breaks_spy_flat",
+        "market_pct": 0.0,
+        "driver_shocks": {
+          "__ai_stack__": -0.15
+        }
+      },
+      {
+        "name": "chips_crack_20",
+        "market_pct": -0.02,
+        "driver_shocks": {
+          "ai_compute_gpu": -0.2,
+          "semi_memory": -0.2,
+          "semi_equipment": -0.18,
+          "semi_foundry_analog": -0.15,
+          "hyperscaler_server_capex": -0.15
+        }
+      },
+      {
+        "name": "broad_market_selloff_10",
+        "market_pct": -0.1,
+        "driver_shocks": {}
+      },
+      {
+        "name": "rates_shock_growth_derate",
+        "market_pct": -0.05,
+        "driver_shocks": {
+          "software_platforms": -0.1,
+          "datacenter_reit": -0.1,
+          "fintech": -0.08,
+          "mega_tech_platforms": -0.05
+        }
+      }
+    ],
+    "require_volatility_data": false,
+    "require_market_cap_data": false,
+    "_tradeability_note": "Added 2026-07-19, both DEFAULT OFF pending evidence. Both floors currently fail OPEN on missing data: a proposal on a ticker absent from market_context skips the stop noise-band check entirely (a 1% stop on an 8%-ATR name passes), and a name with no market-cap figure clears the $1B floor by default. The enforcement is built and tested; enabling is a one-line flip once the evidence is in. require_volatility_data: a live gather covers 182/187 tickers with ZERO universe names absent, so the coverage case is already strong - held off only because 26 existing tests pass market_context={} and rewriting that many safety fixtures hours before going live is how a real assertion gets weakened by accident. Enable after a week of runs, then fix the fixtures deliberately. require_market_cap_data: weaker case and it stays off longer. market_cap_usd is NOT a bundle field (0% coverage there); orchestrator.py resolves it PER PROPOSAL from deep_fundamentals, then scan rows, then a LIVE lookup - so a yfinance hiccup would block every BUY in the run. Blocking the whole book on a network blip is a worse failure than the fail-open it replaces, and the weekly universe review already bars sub-$1B names from entering. Enable only once per-proposal resolution is observed at ~100%.",
+    "_note": "Book-level risk (added 2026-07-19 after an audit found every binding constraint was arithmetic on ONE proposal while portfolio_beta / shared_left_tail / corr_to_book were computed by tools/correlation.py and consumed only as prose). Four controls, all in tools/book_risk.py, all pure. (1) max_factor_stack_pct: aggregate notional across factor_map.AI_STACK_DRIVERS. The 2% per-driver risk cap permits ~2 positions per driver, so 8 positions across 4 AI-stack drivers was 100% AI exposure passing every existing limit - a per-driver cap is not a factor cap. (2) gap_adjusted_heat: the 8% heat cap sums (cost-stop)*qty, which assumes stops FILL AT THE STOP - contradicted by execution_costs.stop_gap_atr_fraction (0.5) in this same file, and by the only closed stop in the ledger (DELL plan stop 408.00, fill 389.75, 4.5% through, realized -13.5% on a position sized for 1%). Heat now adds the modelled gap-through, using correlation only to decide how much of the book gaps on the same morning - NEVER to hand budget back, since the plain sum is already the fully-correlated case. Unknown correlation assumes the worst. (3) max_portfolio_beta: MV-weighted against EQUITY not invested capital, so a half-cash book reads as half-exposed. (4) stress_scenarios: named shocks priced against the book the proposal WOULD create; losses deliberately NOT floored at stops, because a shock worth naming is one where stops gap. driver_shocks key __ai_stack__ shocks the whole factor group. All four fail CLOSED on unverifiable inputs, matching the portfolio_heat_unverifiable precedent."
+  },
+  "regime_gate": {
+    "block_buys_below_200dma": true,
+    "_note": "Coded regime filter (Faber 2007/2013: ~halved max drawdown over a century; user-approved 2026-07-16). When the benchmark trend is hostile (SPY below its 200DMA), new BUYs are REJECTED (regime_gate_spy_below_200dma) - exits and holds are never blocked, and existing stops keep working, consistent with the evidence that the filter's value is blocking NEW risk, not forced liquidation. Momentum-unwind detection (tools/momentum_health.py) separately halves the risk budget via position_sizing.risk_based_sizing.momentum_unwind_risk_scale rather than hard-blocking. Fail-open when regime data is absent from market_context."
+  },
+  "learning_controls": {
+    "min_trades_for_binding": 15,
+    "min_trades_for_caution": 5,
+    "min_bucket_trades": 5,
+    "losing_win_rate_pct": 40.0,
+    "high_conf_min_win_rate_pct": 50.0,
+    "confidence_cap_when_inflated": 0.69,
+    "require_exception_paragraph_chars": 80,
+    "_note": "Code-enforced Learning Protocol. Under min_trades_for_binding: no hard rejections from calibration_gate. At/above: high-conf inflation caps confidence; losing sector/theme buckets require calibration_exception text. Shadow book binds caution at 8 closed shadows (separate).",
+    "target_rr_inflation_limit": 1.0,
+    "confidence_cap_when_targets_inflated": 0.69,
+    "_target_calibration_note": "Added 2026-07-19. min_risk_reward_ratio (2.0) is the system's most rigorously justified rule - the config carries the expectancy math - and it is computed from the LLM's own target_price, which appears ZERO times in execution/exit_guard.py. Exits are stop, trail or horizon only; CLAUDE.md calls the target 'a milestone, not a tripwire'. So the gate filtered on a number nothing enforced or graded, and the model could always clear it by writing a bigger one. Targets stay NON-BINDING for exits (letting winners run is correct and literature-supported) - instead every close is graded on claimed RR vs REALIZED RR and target attainment. Binds only at min_trades_for_binding closed trades; at n=2 it reports phase 'anecdote' and withholds the binding-grade number entirely."
+  },
+  "llm": {
+    "brain_model": "claude-opus-4-8",
+    "risk_desk_model": "claude-sonnet-5",
+    "allowed_tools": "Read Glob Grep WebSearch WebFetch",
+    "_note": "Every claude -p invocation pins --model (public track record stays reproducible across CLI-default changes) and --allowedTools (exactly what CLAUDE.md instructs: Read the chart PNGs, WebSearch/WebFetch to verify catalysts). Missing block falls back to CLI defaults. Risk desk uses a kill-checklist prompt (falsifiers, theme overlap, variant perception, entry geometry).",
+    "_security_note": "CORRECTION 2026-07-18 (audit). This block previously claimed the allowlist grants 'nothing that can write, so an injected headline can never touch the ledger'. That reasoned about the wrong threat: ledger writes were never the exposure - SECRET READS plus egress were. The bundle carries unsanitized headlines and filing prose to a model holding Read/Glob/Grep and WebFetch, and .env sat at the repo root with live broker and write-capable X tokens. Note a Read deny rule alone would NOT have closed it, because Grep prints matching lines. Fixed by moving secrets outside the working directory (tools/envload.py; Glob/Grep are cwd-scoped), plus deny rules in .claude/settings.json. Do not reintroduce a secrets file under the repo root - tests/test_secrets_hygiene.py fails the build if one appears.",
+    "_risk_desk_note": "CHANGED 2026-07-19 (audit). The desk previously ran the SAME model as the brain on the SAME context file, so it shared the generator's priors and was anchored on its framing - a second draft, not a second opinion, while CLAUDE.md sold it as an 'independent adversarial review'. A different model is the cheapest real independence available here. The desk cannot approve anything the validator would reject; its only powers are veto and a capped haircut, so a stricter or weaker reviewer costs at most a missed trade, never an unchecked position. Revisit if veto rates look indiscriminate."
+  },
+  "risk_controls": {
+    "kill_switch_file": "state/KILL_SWITCH",
+    "max_daily_loss_pct_halt": 0.03,
+    "max_drawdown_pct_halt": 0.15,
+    "require_broker_readback_confirmation": true,
+    "require_risk_desk_for_buys": true,
+    "_require_risk_desk_note": "Paper track-record integrity: BUYs require adversarial risk desk when the claude CLI is available. If CLI is absent (some cloud sandboxes), BUYs are rejected (risk_desk_unavailable) rather than passing unreviewed. Set false only for emergency local dry debugging.",
+    "max_orders_per_run": 3,
+    "market_hours_only": true,
+    "cross_node_lease_enabled": true,
+    "cross_node_lease_ttl_minutes": 30,
+    "_cross_node_lease_note": "Advisory lease over the shared ledger, arbitrated through git so the cloud routine and a local run never trade the same portfolio.json concurrently. A scheduled run stands down if another node holds an unexpired lease; manual runs only warn (the user is deliberately driving). Fail-open on any git error - a lease must never brick the trader."
+  },
+  "execution_costs": {
+    "slippage_bps": 10,
+    "slippage_atr_fraction": 0.05,
+    "entry_gap_atr_fraction": 0.1,
+    "commission_per_share_usd": 0.0,
+    "commission_min_usd": 0.0,
+    "sec_sell_fee_rate": 2.78e-05,
+    "finra_taf_per_share_usd": 0.000166,
+    "finra_taf_max_usd": 8.3,
+    "model_stop_gaps": true,
+    "stop_gap_atr_fraction": 0.5,
+    "_note": "Applied to simulated fills so the paper track record is not flattered by zero trading costs. Effective slippage each way = max(slippage_bps/10000, slippage_atr_fraction x ATR%) so volatile names cost more than a flat 10bps. entry_gap_atr_fraction: an adverse open-gap on ENTRIES (buys fill higher, sells lower) approximating a next-session fill instead of the same-close the decision used. Moomoo US equities are commission-free (per-share defaults 0) but pass SEC + FINRA TAF regulatory fees on SELLS - modeled here. model_stop_gaps: a forced stop exit can fill BELOW the stop by up to stop_gap_atr_fraction x ATR to approximate overnight gap-through risk."
+  },
+  "alpaca": {
+    "_note": "Alpaca PAPER account adapter (execution/alpaca_broker.py). Cash-only: the 4x margin buying power is ignored; BUY notional must fit in cash. Cloud runs cannot reach the API - they queue state/order_intents.json for the execute-orders.yml Actions executor.",
+    "poll_interval_seconds": 2,
+    "buy_poll_timeout_seconds": 90,
+    "sell_poll_timeout_seconds": 90,
+    "price_guard": true,
+    "_price_guard_note": "re-check live last trade vs entry_price_max before submitting a BUY (fail-open without a quote)",
+    "options_enabled": false,
+    "_options_note": "FUTURE flag only. hard_rules still forbid options and the validator rejects non-EQUITY instruments; enabling requires an options order path in the adapter + validator rules + account options level. Kept here so the capability is visible and buildable-on.",
+    "resting_stops": true,
+    "out_of_band_lookback_hours": 96,
+    "sync_suspect_tolerance": 0.35,
+    "_resting_stops_note": "Added 2026-07-19. Until this, EVERY order body in the repo was type:market and stops were floats in state/portfolio.json evaluated only when a cycle ran - scripts/stop_watch.py documented the blind windows as ~2h intraday, ~17.5h overnight and ~65.5h over a weekend, and the one closed stop in the ledger filled 4.5% through its level (DELL 408.00 -> 389.75, a 1%-risk position realizing -13.5%). NOT a bracket/OTO: Alpaca rejects order_class alongside notional, and notional orders cannot be PATCHed at all, so a bracket's stop leg could never ratchet. IMPORTANT PARTIAL: Alpaca allows fractional quantities only with time_in_force=day, and notional entries leave fractional positions - so the WHOLE-SHARE portion gets a GTC stop that genuinely survives overnight, while the sub-share remainder is disclosed as uncovered rather than assumed safe."
+  },
+  "universe": {
+    "focus": "AI supply chain, semiconductors, data center infrastructure, plus large-cap market leaders with an AI/tech bias",
+    "universe_file": "data/universe.json",
+    "allow_off_universe_trades": false
+  },
+  "journaling": {
+    "journal_dir": "journal",
+    "log_all_proposals": true,
+    "log_all_rejections_with_reason": true,
+    "log_improvements": true
+  },
+  "schedule": {
+    "run_time_et": "10:00",
+    "run_days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri"
+    ],
+    "position_review_frequency": "daily",
+    "max_completed_runs_per_day": 12,
+    "slot_depths": {
+      "0600": "light",
+      "0900": "holdings_watchlist",
+      "1000": "holdings_watchlist",
+      "1200": "holdings_watchlist",
+      "1400": "holdings_watchlist",
+      "1600": "full",
+      "1730": "evening_review",
+      "_note": "Four intraday slots are holdings+watchlist only (fast). One full universe deep dive at 4pm ET. Light pre-market at 6am. Evening review is news-only. Weekly market breadth is a separate Sunday --weekly-market run."
+    },
+    "earnings_deep_dive": {
+      "enabled": true,
+      "slots": {
+        "0900": "morning",
+        "1730": "evening"
+      },
+      "_note": "When ANY universe company reports earnings, force a FULL deep dive and promote the reporter(s) into deep-research focus. The 9am slot (morning) catches overnight + pre-market reporters; the 5:30pm slot (evening) catches that afternoon's after-hours reporters \u2014 5:30 rather than 4:00 because after-hours prints are often not out by 4pm. Applies to scheduled (--auto-depth) runs; escalates that slot's depth to full only when a reporter is detected, otherwise the slot keeps its normal light/holdings_watchlist/evening_review depth."
+    },
+    "live_prices": {
+      "enabled": true,
+      "max_age_min": 30,
+      "_note": "Holdings + watchlist intraday quotes are refreshed every few minutes during market hours by the live-prices Action into state/live_prices.json, and overlaid onto the bundle's daily-bar prices before stops are enforced. A snapshot older than max_age_min is NOT overlaid (a broken feed must not clobber a good daily bar) but IS flagged as stale so the run fails safe. GitHub throttles */5 crons, so real freshness is typically ~10-20 min, not 5."
+    },
+    "weekly_market_checkin": {
+      "enabled": true,
+      "day": "Sun",
+      "hhmm": "0000",
+      "_note": "Broad multi-sector scan + discovery leaders; no trading. Deep research only on holdings and a few standouts."
+    }
+  }
+}

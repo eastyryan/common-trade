@@ -1,0 +1,12 @@
+{
+  "status": "unknown",
+  "note": "No audit has run yet.",
+  "audited": 0,
+  "fresh": 0,
+  "stale_tickers": [],
+  "error_tickers": [],
+  "foreign_annual_filers": [],
+  "value_mismatch_vs_yfinance": [],
+  "results": {},
+  "audited_at_et": null
+}

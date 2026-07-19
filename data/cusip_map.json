@@ -1,0 +1,112 @@
+{
+  "ADBE": {
+    "cusip": "00724F101",
+    "learned_at": "2026-07-16T23:39:20Z",
+    "source_manager": "Coatue Management"
+  },
+  "AMD": {
+    "cusip": "007903107",
+    "learned_at": "2026-07-13T02:08:52Z",
+    "source_manager": "Appaloosa (Tepper)"
+  },
+  "ANET": {
+    "cusip": "040413205",
+    "learned_at": "2026-07-15T03:10:10Z",
+    "source_manager": "D1 Capital"
+  },
+  "AXON": {
+    "cusip": "05464C101",
+    "learned_at": "2026-07-13T02:08:52Z",
+    "source_manager": "Coatue Management"
+  },
+  "BLK": {
+    "cusip": "09290D101",
+    "learned_at": "2026-07-16T03:52:23Z",
+    "source_manager": "ValueAct"
+  },
+  "CEG": {
+    "cusip": "21037T109",
+    "learned_at": "2026-07-15T03:03:59Z",
+    "source_manager": "Coatue Management"
+  },
+  "DASH": {
+    "cusip": "25809K105",
+    "learned_at": "2026-07-13T02:08:52Z",
+    "source_manager": "Coatue Management"
+  },
+  "EQIX": {
+    "cusip": "29444U700",
+    "learned_at": "2026-07-15T03:03:59Z",
+    "source_manager": "Coatue Management"
+  },
+  "HUM": {
+    "cusip": "444859102",
+    "learned_at": "2026-07-19T16:39:12Z",
+    "source_manager": "Duquesne (Druckenmiller)"
+  },
+  "KO": {
+    "cusip": "191216100",
+    "learned_at": "2026-07-17T02:14:52Z",
+    "source_manager": "Berkshire Hathaway"
+  },
+  "MELI": {
+    "cusip": "58733R102",
+    "learned_at": "2026-07-16T23:39:20Z",
+    "source_manager": "Tiger Global"
+  },
+  "MU": {
+    "cusip": "595112103",
+    "learned_at": "2026-07-15T03:10:10Z",
+    "source_manager": "Appaloosa (Tepper)"
+  },
+  "NET": {
+    "cusip": "18915M107",
+    "learned_at": "2026-07-13T22:52:06Z",
+    "source_manager": "Duquesne (Druckenmiller)"
+  },
+  "NVDA": {
+    "cusip": "67066G104",
+    "learned_at": "2026-07-13T02:06:58Z",
+    "source_manager": "Appaloosa (Tepper)"
+  },
+  "RDDT": {
+    "cusip": "75734B100",
+    "learned_at": "2026-07-15T20:52:43Z",
+    "source_manager": "Coatue Management"
+  },
+  "RH": {
+    "cusip": "74967X103",
+    "learned_at": "2026-07-19T16:54:24Z",
+    "source_manager": "Duquesne (Druckenmiller)"
+  },
+  "SCCO": {
+    "cusip": "84265V105",
+    "learned_at": "2026-07-19T05:51:50Z",
+    "source_manager": "Duquesne (Druckenmiller)"
+  },
+  "SNDK": {
+    "cusip": "80004C200",
+    "learned_at": "2026-07-19T19:27:32Z",
+    "source_manager": "Appaloosa (Tepper)"
+  },
+  "SNOW": {
+    "cusip": "833445109",
+    "learned_at": "2026-07-15T20:52:43Z",
+    "source_manager": "Coatue Management"
+  },
+  "TDG": {
+    "cusip": "893641100",
+    "learned_at": "2026-07-15T00:52:06Z",
+    "source_manager": "Third Point (Loeb)"
+  },
+  "UNH": {
+    "cusip": "91324P102",
+    "learned_at": "2026-07-16T23:39:20Z",
+    "source_manager": "Berkshire Hathaway"
+  },
+  "ZS": {
+    "cusip": "98980G102",
+    "learned_at": "2026-07-19T05:51:50Z",
+    "source_manager": "Tiger Global"
+  }
+}

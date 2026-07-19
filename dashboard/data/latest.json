@@ -1,0 +1,27 @@
+{
+  "generated_at": null,
+  "run_id": "",
+  "mode": "simulation",
+  "schedule_note": "No runs yet - this is the seed state committed with the repo.",
+  "portfolio": {
+    "cash_usd": 10000.0,
+    "total_equity_usd": 10000.0,
+    "positions": []
+  },
+  "no_trade_reason": "The agent has not run yet.",
+  "commentary": null,
+  "proposals": [],
+  "fills": [],
+  "closed_trades": [],
+  "watchlist": [],
+  "trade_events": [],
+  "watchlist_outcomes": [],
+  "performance": null,
+  "macro_snapshot": null,
+  "macro_regime_hint": null,
+  "calibration": null,
+  "position_risk": {},
+  "improvements": [],
+  "risk_halts": [],
+  "forced_exits": []
+}

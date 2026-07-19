@@ -1,0 +1,238 @@
+{
+  "description": "CommonTrade Agent trading universe - AI supply chain core plus large-cap market leaders with an AI/tech bias, plus diversified non-tech sleeves (financials, energy/power, gold/materials, healthcare, consumer/industrial leaders) for regime breadth. Long-only. US-listed common equities >=$1B market cap only; every ticker appears in exactly ONE sector. Edit deliberately; the validator hard-rejects any ticker not listed here.",
+  "last_reviewed": "2026-07-14",
+  "sectors": {
+    "gpu_accelerators": [
+      "NVDA",
+      "AMD",
+      "AVGO",
+      "MRVL"
+    ],
+    "semi_manufacturing": [
+      "TSM",
+      "MU",
+      "TXN",
+      "QCOM",
+      "ADI",
+      "MPWR"
+    ],
+    "semi_equipment": [
+      "ASML",
+      "AMAT",
+      "LRCX",
+      "KLAC",
+      "TER",
+      "ONTO",
+      "CAMT"
+    ],
+    "networking": [
+      "ANET",
+      "CSCO",
+      "CRDO",
+      "ALAB",
+      "COHR",
+      "LITE",
+      "APH",
+      "GLW",
+      "CIEN"
+    ],
+    "servers_hardware": [
+      "SMCI",
+      "DELL",
+      "HPE",
+      "WDC",
+      "STX",
+      "SNDK",
+      "CLS"
+    ],
+    "data_center_reits": [
+      "EQIX",
+      "DLR"
+    ],
+    "power_generation": [
+      "VST",
+      "CEG",
+      "NRG",
+      "TLN",
+      "GEV",
+      "OKLO",
+      "SMR"
+    ],
+    "power_equipment": [
+      "ETN",
+      "PWR",
+      "VRT",
+      "HUBB",
+      "NVT"
+    ],
+    "design_ip": [
+      "ARM",
+      "SNPS",
+      "CDNS"
+    ],
+    "hyperscaler_enablers": [
+      "ORCL",
+      "CRWV",
+      "NBIS"
+    ],
+    "construction_industrial": [
+      "EME",
+      "FIX",
+      "STRL",
+      "IESC"
+    ],
+    "mega_tech": [
+      "AAPL",
+      "MSFT",
+      "GOOGL",
+      "AMZN",
+      "META",
+      "TSLA",
+      "NFLX"
+    ],
+    "software_ai": [
+      "NOW",
+      "PLTR",
+      "CRM",
+      "ADBE",
+      "SNOW",
+      "DDOG",
+      "NET",
+      "TEAM",
+      "IBM",
+      "INTU"
+    ],
+    "cybersecurity": [
+      "CRWD",
+      "PANW",
+      "ZS",
+      "FTNT",
+      "S",
+      "OKTA",
+      "RBRK"
+    ],
+    "consumer_tech_platforms": [
+      "UBER",
+      "ABNB",
+      "SHOP",
+      "SPOT",
+      "APP",
+      "DASH",
+      "RDDT",
+      "DUOL",
+      "MELI"
+    ],
+    "fintech_leaders": [
+      "V",
+      "MA",
+      "HOOD",
+      "COIN",
+      "NU"
+    ],
+    "robotics_automation": [
+      "ISRG",
+      "ROK"
+    ],
+    "broad_market_leaders": [
+      "LLY",
+      "JPM",
+      "GS",
+      "COST",
+      "WMT",
+      "CAT",
+      "GE",
+      "DE",
+      "HON",
+      "AXON"
+    ],
+    "financials_brokers_insurers": [
+      "LPLA",
+      "SCHW",
+      "IBKR",
+      "MS",
+      "BLK",
+      "BX",
+      "KKR",
+      "APO",
+      "ARES",
+      "PGR",
+      "ALL",
+      "CB",
+      "TRV",
+      "AJG",
+      "ICE",
+      "CME",
+      "SPGI",
+      "MCO"
+    ],
+    "energy_power": [
+      "XOM",
+      "CVX",
+      "COP",
+      "EOG",
+      "FANG",
+      "SLB",
+      "BKR",
+      "LNG",
+      "WMB",
+      "KMI",
+      "CCJ",
+      "NEE",
+      "DUK",
+      "MPC"
+    ],
+    "gold_materials": [
+      "NEM",
+      "B",
+      "AEM",
+      "KGC",
+      "WPM",
+      "FNV",
+      "RGLD",
+      "FCX",
+      "SCCO",
+      "LIN",
+      "APD"
+    ],
+    "healthcare": [
+      "UNH",
+      "JNJ",
+      "ABBV",
+      "MRK",
+      "AMGN",
+      "GILD",
+      "VRTX",
+      "REGN",
+      "TMO",
+      "ABT",
+      "BSX",
+      "SYK",
+      "MDT",
+      "HCA",
+      "DXCM",
+      "HUM",
+      "CNC",
+      "CVS"
+    ],
+    "consumer_industrial_leaders": [
+      "HD",
+      "LOW",
+      "MCD",
+      "BKNG",
+      "TJX",
+      "PG",
+      "KO",
+      "PM",
+      "PH",
+      "EMR",
+      "ITW",
+      "UNP",
+      "LMT",
+      "RTX",
+      "NOC",
+      "HWM",
+      "TDG",
+      "WM"
+    ]
+  }
+}
