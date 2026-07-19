@@ -26,7 +26,7 @@ async function fromGitHub(): Promise<Feed> {
   if (!token) return { ...EMPTY };
   try {
     const r = await fetch(
-      "https://api.github.com/repos/eastyryan/CommonTrade/contents/state/live_prices.json?ref=live-data",
+      "https://api.github.com/repos/eastyryan/common-trade/contents/state/live_prices.json?ref=live-data",
       {
         headers: {
           Authorization: `Bearer ${token}`,
