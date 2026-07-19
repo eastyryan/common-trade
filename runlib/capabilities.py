@@ -156,10 +156,22 @@ def _probe_atr_map() -> tuple[bool, str]:
         atr = _load_atr_map()
     except Exception as e:
         return False, f"stop_watch ATR loader unavailable: {e}"
-    if not atr:
-        return False, ("ATR map is EMPTY — the chandelier trail cannot ratchet "
-                       "between cycles and the simulated stop gap-through is off")
-    return True, f"{len(atr)} tickers"
+    if atr:
+        return True, f"{len(atr)} tickers"
+    # Empty ATR is only a wiring failure when there is something to protect.
+    # A flat fresh book (CommonTrade day-0, cash only) has no trail to ratchet
+    # and no stop-gap fill to model — treating that as DEAD blocked every BUY
+    # forever on a code-only fork with no scan artifact yet.
+    try:
+        from tools.portfolio_state import get_portfolio_state
+        positions = get_portfolio_state().get("positions") or []
+    except Exception:
+        positions = []
+    if not positions:
+        return True, "empty ATR map ok — no open positions to trail"
+    return False, ("ATR map is EMPTY with open positions — the chandelier trail "
+                   "cannot ratchet between cycles and the simulated stop "
+                   "gap-through is off")
 
 
 def _probe_book_risk_blocks() -> tuple[bool, str]:

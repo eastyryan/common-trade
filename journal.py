@@ -17,6 +17,21 @@ JOURNAL = ROOT / "journal"
 
 def _write(subdir: str, record: dict) -> Path:
     record = {"ts": datetime.now(timezone.utc).isoformat(), **record}
+    # Stamp the paper model fingerprint when available (never hard-fail journal).
+    try:
+        from tools.model_version import compute_fingerprint
+        record.setdefault("model_fingerprint",
+                          compute_fingerprint().get("fingerprint"))
+    except Exception:
+        pass
+    # Tamper-evident hash chain (free, local). Fail-soft: journaling must never
+    # die because the tip file is unreadable.
+    try:
+        from tools.audit_chain import seal
+        record = seal({**record, "_audit_subdir": subdir})
+        record.pop("_audit_subdir", None)
+    except Exception:
+        pass
     day = record["ts"][:10]
     path = JOURNAL / subdir / f"{day}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,6 +50,13 @@ def log_rejection(proposal: dict, reasons: list[str], run_id: str) -> None:
 
 def log_trade(order: dict, fill: dict, run_id: str) -> None:
     _write("trades", {"run_id": run_id, "order": order, "fill": fill})
+    # Any path that journals a fill (brain execute, exit_guard, reconcile)
+    # freezes the paper model fingerprint on first trade.
+    try:
+        from tools.model_version import lock_on_first_fill
+        lock_on_first_fill(run_id)
+    except Exception:
+        pass
 
 
 def log_intent(order: dict, status: str, run_id: str) -> None:

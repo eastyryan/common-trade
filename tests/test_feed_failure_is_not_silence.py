@@ -106,6 +106,7 @@ def test_radar_total_outage_reports_failure_not_quiet_market(monkeypatch):
     """THE REGRESSION, reproduced: this exact scenario reported succeeded=3."""
     from tools import market_radar, alpaca_data
 
+    monkeypatch.setattr(alpaca_data, "has_keys", lambda: True)
     monkeypatch.setattr(alpaca_data, "get_movers_result",
                         lambda **_k: ({}, "ConnectionError: egress blocked"))
     monkeypatch.setattr(alpaca_data, "get_most_actives_result",
@@ -129,6 +130,7 @@ def test_radar_quiet_market_is_still_reported_as_success(monkeypatch):
     """The inverse must hold or the fix just moved the lie."""
     from tools import market_radar, alpaca_data
 
+    monkeypatch.setattr(alpaca_data, "has_keys", lambda: True)
     monkeypatch.setattr(alpaca_data, "get_movers_result", lambda **_k: ({}, None))
     monkeypatch.setattr(alpaca_data, "get_most_actives_result", lambda **_k: ([], None))
     monkeypatch.setattr(alpaca_data, "get_news_result", lambda **_k: ([], None))
@@ -142,6 +144,7 @@ def test_radar_quiet_market_is_still_reported_as_success(monkeypatch):
 def test_radar_partial_outage_is_disclosed(monkeypatch):
     from tools import market_radar, alpaca_data
 
+    monkeypatch.setattr(alpaca_data, "has_keys", lambda: True)
     monkeypatch.setattr(alpaca_data, "get_movers_result",
                         lambda **_k: ({"gainers": [{"symbol": "AAA", "price": 50,
                                                     "percent_change": 9}]}, None))

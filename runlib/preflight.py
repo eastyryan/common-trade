@@ -208,11 +208,42 @@ def acquire_cross_node_lease(run_id: str, cfg: dict, manual: bool = False) -> st
     return None
 
 
+def _live_mode_ack_ok(cfg: dict) -> str | None:
+    """Institutional dual-control for live mode (free, file-based).
+
+    paper/dry_run need no ack. trading_mode=live requires state/MODE_ACK.json
+    with {"mode": "live", "ack": true} so a config typo cannot silently arm live
+    without an explicit second action.
+    """
+    mode = str((cfg.get("mode") or {}).get("trading_mode") or "").lower()
+    if mode != "live":
+        return None
+    ptr = cfg.get("paper_track_record") or {}
+    if not ptr.get("require_live_mode_ack", True):
+        return None
+    ack_path = ROOT / "state" / "MODE_ACK.json"
+    if not ack_path.is_file():
+        return ("trading_mode=live requires state/MODE_ACK.json "
+                "{\"mode\":\"live\",\"ack\":true} — dual-control arming")
+    try:
+        data = json.loads(ack_path.read_text())
+    except Exception as e:
+        return f"MODE_ACK unreadable: {e}"
+    if not (isinstance(data, dict) and data.get("ack") is True
+            and str(data.get("mode", "")).lower() == "live"):
+        return ("MODE_ACK present but invalid — need "
+                "{\"mode\":\"live\",\"ack\":true}")
+    return None
+
+
 def preflight(cfg: dict, run_id: str, news_only: bool = False,
               manual: bool = False) -> str | None:
     """Return a halt reason string, or None if clear to proceed."""
     if validator.kill_switch_active(cfg):
         return "KILL_SWITCH file present — no runs until it is removed"
+    live_halt = _live_mode_ack_ok(cfg)
+    if live_halt:
+        return live_halt
     if not news_only and datetime.now().strftime("%a") not in cfg["schedule"]["run_days"]:
         return "not a configured run day (weekend/holiday guard)"
     # The weekday check above cannot see HOLIDAYS -- its own message claimed a holiday

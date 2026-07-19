@@ -122,9 +122,36 @@ def get_market_radar(top_movers: int = 10, top_actives: int = 20,
     try:
         from tools import alpaca_data
         if not alpaca_data.has_keys():
-            return {**out, "status": "skipped", "reason": "no_alpaca_keys"}
+            # Always publish coverage so callers never KeyError on a skip path.
+            return {
+                **out,
+                "status": "skipped",
+                "reason": "no_alpaca_keys",
+                "coverage": {
+                    "requested": 3, "succeeded": 0, "failed": 0,
+                    "sources": {
+                        "movers": "skipped:no_keys",
+                        "actives": "skipped:no_keys",
+                        "news": "skipped:no_keys",
+                    },
+                    "unit": "alpaca_screener_feed",
+                },
+            }
     except Exception as e:
-        return {**out, "status": "error", "error": str(e)[:200]}
+        return {
+            **out,
+            "status": "error",
+            "error": str(e)[:200],
+            "coverage": {
+                "requested": 3, "succeeded": 0, "failed": 3,
+                "sources": {
+                    "movers": f"error: {str(e)[:80]}",
+                    "actives": f"error: {str(e)[:80]}",
+                    "news": f"error: {str(e)[:80]}",
+                },
+                "unit": "alpaca_screener_feed",
+            },
+        }
 
     # THREE INDEPENDENT SUB-FEEDS, fetched independently. They used to share one
     # try-block, which had two failure modes the caller could not see: a raise in

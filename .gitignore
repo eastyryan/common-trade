@@ -1,8 +1,17 @@
 .env
 .venv/
+.venv311/
 __pycache__/
 *.pyc
 data/cache/*
+# Runtime tip/lock files are regenerated; do not commit test residue.
+state/audit_chain_tip.json
+state/model_version.json
+state/paper_model_lock.json
+state/MODE_ACK.json
+state/MODEL_UNLOCK
+state/RUN_LOCK
+state/RUN_LEASE.json
 # ...but the momentum-ETF closes cache IS committed: blocked-network cloud
 # runs read the last committed snapshot (momentum_health ignores it past ~5d).
 !data/cache/momentum_etfs.json

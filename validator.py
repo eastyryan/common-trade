@@ -286,25 +286,44 @@ def _check_prices_and_rr(p: dict, cfg: dict, reasons: list[str]) -> None:
         reasons.append(f"claimed_rr_mismatch: claimed {claimed_rr}, computed {computed_rr:.2f}")
 
 
+def _vol_map_has_atr(market_context: dict | None) -> bool:
+    """True when this run's market_context carries ATR for at least one real ticker.
+
+    Used by the smarter fail-closed path: empty maps (unit tests, pre-scan) stay
+    fail-open; a populated map with THIS name missing is an anomaly and rejects.
+    """
+    for k, v in (market_context or {}).items():
+        if str(k).startswith("_"):
+            continue
+        if isinstance(v, dict) and isinstance(v.get("atr_pct"), (int, float)):
+            return True
+    return False
+
+
 def _check_volatility_stop(p: dict, cfg: dict, market_context: dict, reasons: list[str]) -> None:
     """Reject stops placed inside the name's volatility noise band. Turns the
     CLAUDE.md guidance ('a stop inside the expected move is noise') into an enforced
     rule. Fail-open: with no volatility data for the ticker, this check is skipped -
-    the price-geometry and max-distance rules still apply."""
+    the price-geometry and max-distance rules still apply — UNLESS the map is
+    populated for other names (or require_volatility_data is on), in which case
+    a missing figure fails closed."""
     q = cfg["trade_quality_requirements"]
     if not q.get("volatility_stop_enforced"):
         return
     if str(p.get("action", "")).upper() != "BUY":
         return
     vol = (market_context or {}).get(str(p.get("ticker", "")).upper())
-    _require = (cfg.get("book_risk") or {}).get("require_volatility_data", False)
+    br = cfg.get("book_risk") or {}
+    _require = bool(br.get("require_volatility_data", False))
+    _require_when_populated = bool(br.get("require_volatility_when_map_populated", True))
+    need = _require or (_require_when_populated and _vol_map_has_atr(market_context))
     if not isinstance(vol, dict):
         # FAIL CLOSED when the data layer is expected to have this. Skipping the
         # noise-band floor entirely means a 1% stop on an 8%-ATR name passes — the
         # exact guess this floor exists to prevent. Written as fail-open when the
         # scanner could not report its own coverage; it can now, so a missing figure
         # on a name the brain CHOSE to propose is an anomaly, not the norm.
-        if _require:
+        if need:
             reasons.append(
                 f"volatility_data_missing:{str(p.get('ticker','')).upper()} is absent "
                 f"from market_context — the stop noise-band floor cannot be computed, "
@@ -319,7 +338,11 @@ def _check_volatility_stop(p: dict, cfg: dict, market_context: dict, reasons: li
         return  # geometry handled elsewhere
     floor = stop_floor_pct(vol.get("atr_pct"), vol.get("expected_move_pct"), cfg)
     if floor is None:
-        return  # fail open
+        if need and vol.get("atr_pct") is None:
+            reasons.append(
+                f"volatility_data_missing:{str(p.get('ticker','')).upper()} has no "
+                f"atr_pct in market_context — stop noise-band floor unverifiable")
+        return  # fail open when truly no ATR inputs
     max_stop = q["max_stop_loss_distance_pct"]
     parts = []
     if isinstance(vol.get("atr_pct"), (int, float)) and vol["atr_pct"] > 0:
@@ -865,6 +888,51 @@ def _check_regime_gate(p: dict, cfg: dict, market_context: dict,
             "benchmark trades below its 200-day average (exits unaffected)")
 
 
+def _check_liquidity(p: dict, cfg: dict, market_context: dict,
+                     reasons: list[str]) -> None:
+    """Free capacity gate: size vs 20d median dollar volume (ADV).
+
+    Institutions size against ADV so paper fills stay realistic when capital
+    scales. Uses scanner ADV already in market_context — no paid data.
+    BUY-only; exits never blocked.
+    """
+    if str(p.get("action", "")).upper() != "BUY":
+        return
+    try:
+        from tools.liquidity import liquidity_reasons
+        size = p.get("position_size_usd")
+        if not isinstance(size, (int, float)):
+            return
+        reasons.extend(liquidity_reasons(
+            str(p.get("ticker", "")).upper(),
+            float(size),
+            market_context,
+            cfg.get("liquidity_controls") or {},
+        ))
+    except Exception as e:
+        # Liquidity is a risk reducer. If the helper explodes we fail closed on
+        # BUY rather than silently skipping capacity.
+        liq = cfg.get("liquidity_controls") or {}
+        if liq.get("enabled", True) and liq.get("fail_closed_on_error", True):
+            reasons.append(f"liquidity_check_unverifiable:{e}")
+
+
+def _check_model_freeze(p: dict, cfg: dict, reasons: list[str]) -> None:
+    """Block new BUYs when the paper model fingerprint drifted after lock."""
+    if str(p.get("action", "")).upper() != "BUY":
+        return
+    try:
+        from tools.model_version import drift_blocks_buys
+        blocks, reason, _ = drift_blocks_buys(cfg)
+        if blocks and reason:
+            reasons.append(reason)
+    except Exception as e:
+        # Unverifiable freeze is itself a problem for paper integrity.
+        ptr = cfg.get("paper_track_record") or {}
+        if ptr.get("freeze_model_on_first_trade", True):
+            reasons.append(f"model_version_check_unverifiable:{e}")
+
+
 def _check_sizing(p: dict, cfg: dict, portfolio: dict, reasons: list[str]) -> None:
     if str(p.get("action", "")).upper() != "BUY":
         return
@@ -1399,11 +1467,14 @@ def validate_proposals(proposals: list[dict], portfolio: dict,
         _check_calibration_gate(p, cfg, sector_map, reasons)
         _check_regime_gate(p, cfg, market_context or {}, reasons)
         _check_data_quality(p, cfg, market_context or {}, reasons)
+        _check_model_freeze(p, cfg, reasons)
         # Risk-based sizing clamps position_size_usd BEFORE the notional checks
         # so every downstream cap sees the final size.
         proposed_risk = _apply_risk_based_sizing(
             p, cfg, portfolio, market_context or {}, reasons)
         _check_sizing(p, cfg, portfolio, reasons)
+        # Liquidity uses the (possibly clamped) size.
+        _check_liquidity(p, cfg, market_context or {}, reasons)
         _check_portfolio_heat(p, cfg, portfolio, proposed_risk, batch_risk, reasons,
                               market_context or {})
         _check_theme_initial_risk(p, cfg, portfolio, proposed_risk,

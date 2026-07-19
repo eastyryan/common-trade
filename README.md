@@ -70,7 +70,7 @@ python orchestrator.py --depth holdings_watchlist
 ## Safety model
 
 - `autonomy_config.json` — every hard rule lives here; the validator reads it fresh each run
-- `trading_mode: dry_run | paper | live` — currently **paper** on a real Alpaca paper account (`mode.broker: alpaca_paper`; `simulation` is the offline fallback)
+- `trading_mode: dry_run | paper | live` — currently **paper** (simulation by default on this fork until keys are set; Alpaca paper is the live-paper path)
 - Kill switch: `touch state/KILL_SWITCH` halts all new orders instantly
 - Broker readback confirmation required before any trade is journaled as filled
 - Calendar-day BUY cap + batch cap on `max_new_positions_per_day`
@@ -78,6 +78,23 @@ python orchestrator.py --depth holdings_watchlist
 - **Thesis invalidators** + **demand_driver** required on every BUY (theme concentration ~35%)
 - All rejected proposals logged with machine-readable reasons in `journal/rejected/`
 - Exit autopsies → `journal/exit_autopsies/`; watchlist opportunity-cost feedback in context
+
+### Free institutional paper upgrades (CommonTrade)
+
+These raise paper-track-record integrity **without paid data vendors**:
+
+| Control | What it does |
+|---------|----------------|
+| **Model fingerprint + freeze** | `tools/model_version.py` hashes risk config + CLAUDE.md + validator/broker/exit code. First fill freezes the fingerprint in `state/paper_model_lock.json`. Later drift blocks **new BUYs** until `state/MODEL_UNLOCK` acknowledges the new version. Exits never blocked. |
+| **Liquidity / ADV caps** | Free 20d median dollar volume from the scanner. Min ADV floor + max position as % of ADV (`liquidity_controls`). |
+| **Vol fail-closed when map populated** | If the run has ATR for other names, a BUY missing ATR is rejected (unit tests with empty maps still fail open). |
+| **Audit chain** | Journal lines sealed with a local hash chain (`tools/audit_chain.py`) for tamper evidence. |
+| **Live mode dual-control** | `trading_mode=live` requires `state/MODE_ACK.json` `{"mode":"live","ack":true}`. |
+| **Mark cross-check** | `tools/mark_crosscheck.py` compares yfinance vs free Stooq closes (no API key). |
+| **Portfolio cost replay** | `python -m scripts.portfolio_replay` re-prices journaled fills under today's `execution_costs`. |
+| **Conservative sim costs** | Slightly higher default slip / entry gap / stop gap so paper P&L is not flattered. |
+
+All of the above use free sources only (yfinance, Stooq, FRED free key, SEC EDGAR, optional free Alpaca paper keys you already have).
 
 ## Reasoning / research (paper learning phase)
 
@@ -111,5 +128,7 @@ Weekly self-review runs the adopt pipeline and re-marks shadows. See CLAUDE.md L
 - [x] Tiered run depths + weekly market check-in
 - [x] Dashboard (Next.js) — live
 - [x] Phase 3 — real-broker execution (Alpaca paper; IBKR later for live — Moomoo Canada has no OpenAPI)
+- [x] Free institutional paper upgrades (model freeze, ADV liquidity, audit chain, mark cross-check, cost replay)
 - [ ] Phase 5 — X posting (draft path exists)
 - [ ] Phase 6 — further scheduling/watchdog hardening
+- [ ] Optional free Polygon key later (not required)

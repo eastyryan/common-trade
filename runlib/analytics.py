@@ -308,10 +308,12 @@ def _universe_audit_summary() -> dict | None:
 
 def build_volatility_context(scan: dict, options_signals: dict) -> dict:
     """Per-ticker volatility for the deterministic stop floor: {TICKER: {atr_pct,
-    expected_move_pct}}. ATR comes from the scanner (every name; also present in the
-    relayed cloud bundle); expected move from options when that data loaded. This is
-    the single map fed to BOTH the validator and the brain-facing stop_engineering
-    block, so what the brain is told matches what the validator enforces."""
+    expected_move_pct, avg_dollar_volume_20d_usd}}. ATR comes from the scanner
+    (every name; also present in the relayed cloud bundle); expected move from
+    options when that data loaded; ADV from scan rows for free capacity gates.
+    This is the single map fed to BOTH the validator and the brain-facing
+    stop_engineering block, so what the brain is told matches what the
+    validator enforces."""
     vol: dict[str, dict] = {}
     scan = scan or {}
     # ATR for the whole scanned universe (new field), with a fallback to the
@@ -325,6 +327,12 @@ def build_volatility_context(scan: dict, options_signals: dict) -> dict:
     for t, sig in ((options_signals or {}).get("tickers") or {}).items():
         if isinstance(sig, dict) and sig.get("expected_move_pct") is not None:
             vol.setdefault(t.upper(), {})["expected_move_pct"] = sig["expected_move_pct"]
+    # Free ADV capacity inputs for the liquidity gate (no paid vendor).
+    try:
+        from tools.liquidity import inject_adv_into_vol_map
+        inject_adv_into_vol_map(vol, scan)
+    except Exception:
+        pass
     return vol
 
 
