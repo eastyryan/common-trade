@@ -23,13 +23,22 @@ name: Stop watch
 # re-armed. Whole-share entries now carry a GTC stop the exchange holds, so this is a
 # narrower gap than it was, but it is a gap that depends on a lid being open.
 
+# TRIGGERS DISABLED FOR COMMONTRADE (fork bring-up, 2026-07-19).
+# Inherited from East Equity, where they drove a funded paper account. They stay
+# off until CommonTrade has its OWN Alpaca paper account and its own repo secrets
+# (ALPACA_API_KEY / ALPACA_SECRET_KEY). Do NOT reuse East Equity's keys: both
+# agents would trade one book and reconcile against each other's positions.
+# workflow_dispatch is left live so each job can be exercised by hand first.
+# To re-enable, uncomment the original trigger lines below.
 on:
-  schedule:
-    # Every 10 minutes through the session. GitHub coalesces */5 under load anyway
-    # (observed ~hourly on 2026-07-15), so asking for */5 buys nothing but queue
-    # contention with the price feed this job depends on.
-    - cron: "*/10 13-21 * * 1-5"
   workflow_dispatch:
+
+# --- original triggers, disabled ---
+#  schedule:
+#    # Every 10 minutes through the session. GitHub coalesces */5 under load anyway
+#    # (observed ~hourly on 2026-07-15), so asking for */5 buys nothing but queue
+#    # contention with the price feed this job depends on.
+#    - cron: "*/10 13-21 * * 1-5"
 
 permissions:
   contents: write

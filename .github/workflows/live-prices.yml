@@ -10,10 +10,19 @@ name: Live prices for holdings + watchlist
 # clobber the ledger. Note: GitHub coalesces */5 schedules under load — real
 # cadence is typically ~10-20 min, not 5.
 
+# TRIGGERS DISABLED FOR COMMONTRADE (fork bring-up, 2026-07-19).
+# Inherited from East Equity, where they drove a funded paper account. They stay
+# off until CommonTrade has its OWN Alpaca paper account and its own repo secrets
+# (ALPACA_API_KEY / ALPACA_SECRET_KEY). Do NOT reuse East Equity's keys: both
+# agents would trade one book and reconcile against each other's positions.
+# workflow_dispatch is left live so each job can be exercised by hand first.
+# To re-enable, uncomment the original trigger lines below.
 on:
-  schedule:
-    - cron: "*/5 13-21 * * 1-5"   # ~every 5 min, ~9:00am-5:00pm ET (approx; throttled)
   workflow_dispatch:
+
+# --- original triggers, disabled ---
+#  schedule:
+#    - cron: "*/5 13-21 * * 1-5"   # ~every 5 min, ~9:00am-5:00pm ET (approx; throttled)
 
 permissions:
   contents: write

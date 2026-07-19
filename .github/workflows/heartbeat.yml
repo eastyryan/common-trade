@@ -13,15 +13,24 @@ name: Heartbeat
 # third-party service and no webhook to maintain. Set the EE_ALERT_WEBHOOK secret
 # to additionally push to Slack/Discord.
 
+# TRIGGERS DISABLED FOR COMMONTRADE (fork bring-up, 2026-07-19).
+# Inherited from East Equity, where they drove a funded paper account. They stay
+# off until CommonTrade has its OWN Alpaca paper account and its own repo secrets
+# (ALPACA_API_KEY / ALPACA_SECRET_KEY). Do NOT reuse East Equity's keys: both
+# agents would trade one book and reconcile against each other's positions.
+# workflow_dispatch is left live so each job can be exercised by hand first.
+# To re-enable, uncomment the original trigger lines below.
 on:
-  schedule:
-    # Twice during the session (14:30 and 20:30 UTC = 10:30 and 16:30 ET) — after
-    # the morning slots should have landed and after the close. Deliberately NOT
-    # every hour: an alarm that fires on routine cron jitter gets muted, and a
-    # muted alarm is worse than no alarm.
-    - cron: "30 14 * * 1-5"
-    - cron: "30 20 * * 1-5"
   workflow_dispatch:
+
+# --- original triggers, disabled ---
+#  schedule:
+#    # Twice during the session (14:30 and 20:30 UTC = 10:30 and 16:30 ET) — after
+#    # the morning slots should have landed and after the close. Deliberately NOT
+#    # every hour: an alarm that fires on routine cron jitter gets muted, and a
+#    # muted alarm is worse than no alarm.
+#    - cron: "30 14 * * 1-5"
+#    - cron: "30 20 * * 1-5"
 
 permissions:
   contents: read

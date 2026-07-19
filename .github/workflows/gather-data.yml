@@ -6,16 +6,25 @@ name: Gather market data for cloud runs
 # trading run and commits it. The orchestrator's --gather-only mode falls back to
 # this file automatically when live feeds are unreachable.
 
+# TRIGGERS DISABLED FOR COMMONTRADE (fork bring-up, 2026-07-19).
+# Inherited from East Equity, where they drove a funded paper account. They stay
+# off until CommonTrade has its OWN Alpaca paper account and its own repo secrets
+# (ALPACA_API_KEY / ALPACA_SECRET_KEY). Do NOT reuse East Equity's keys: both
+# agents would trade one book and reconcile against each other's positions.
+# workflow_dispatch is left live so each job can be exercised by hand first.
+# To re-enable, uncomment the original trigger lines below.
 on:
-  schedule:
-    - cron: "40 9,12,13,15,17,19,21 * * 1-5"     # 20 min before weekday run slots (UTC);
-                                                  # 21:40 feeds the 5:30pm ET full review
-                                                  # (7:30pm slot removed 2026-07-13)
-    - cron: "10 14-20 * * 1-5"                    # +every market hour at :10 (9:30-4 ET) so
-                                                  # the bundle is never more than ~30min old
-                                                  # while the market is open
-    - cron: "40 3 * * *"                          # before the midnight-ET and weekend runs
   workflow_dispatch:
+
+# --- original triggers, disabled ---
+#  schedule:
+#    - cron: "40 9,12,13,15,17,19,21 * * 1-5"     # 20 min before weekday run slots (UTC);
+#                                                  # 21:40 feeds the 5:30pm ET full review
+#                                                  # (7:30pm slot removed 2026-07-13)
+#    - cron: "10 14-20 * * 1-5"                    # +every market hour at :10 (9:30-4 ET) so
+#                                                  # the bundle is never more than ~30min old
+#                                                  # while the market is open
+#    - cron: "40 3 * * *"                          # before the midnight-ET and weekend runs
 
 permissions:
   contents: write

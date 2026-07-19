@@ -11,16 +11,25 @@ name: Execute order intents (Alpaca)
 # Results (ledger, journal, dashboard patch) are committed WITHOUT
 # [vercel skip], so the site rebuilds and shows the trade within minutes.
 
+# TRIGGERS DISABLED FOR COMMONTRADE (fork bring-up, 2026-07-19).
+# Inherited from East Equity, where they drove a funded paper account. They stay
+# off until CommonTrade has its OWN Alpaca paper account and its own repo secrets
+# (ALPACA_API_KEY / ALPACA_SECRET_KEY). Do NOT reuse East Equity's keys: both
+# agents would trade one book and reconcile against each other's positions.
+# workflow_dispatch is left live so each job can be exercised by hand first.
+# To re-enable, uncomment the original trigger lines below.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "state/order_intents.json"
-  schedule:
-    # Reconcile during market hours ~every 15 min (GitHub throttles; the local
-    # 5-min feeder tick also reconciles, so this is the cloud backstop).
-    - cron: "*/15 13-21 * * 1-5"
   workflow_dispatch:
+
+# --- original triggers, disabled ---
+#  push:
+#    branches: [main]
+#    paths:
+#      - "state/order_intents.json"
+#  schedule:
+#    # Reconcile during market hours ~every 15 min (GitHub throttles; the local
+#    # 5-min feeder tick also reconciles, so this is the cloud backstop).
+#    - cron: "*/15 13-21 * * 1-5"
 
 permissions:
   contents: write
